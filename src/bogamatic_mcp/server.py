@@ -178,26 +178,27 @@ def get_texto_operacion_expediente(
 @mcp.tool(
     name="download_adjunto",
     description=(
-        "Download an attachment to the local project folder. "
-        "Works for both cedulas and expediente operations. "
-        "The file is saved as numeroExpediente_fechaOperacion_nombreArchivo."
+        "Download an attachment to the local project folder. Works for both cedulas "
+        "(get_detalle_cedula adjuntos[]) and expediente operations (get_adjuntos_expediente). "
+        "The file is saved as {numeroExpediente}_{fechaOperacion}_{fileName}."
     ),
 )
 def download_adjunto(
     idAdjunto: Annotated[str, Field(description="Attachment ID (field 'idFichero')")],
-    idOperacion: Annotated[str, Field(description="Operation ID (field 'idOperacion')")],
-    numeroExpediente: Annotated[str, Field(description="Case number")],
-    fechaOperacion: Annotated[str, Field(description="Operation date")],
-    nombreArchivo: Annotated[str, Field(description="Original file name")],
+    idOperacion: Annotated[str, Field(description="Operation ID (prefixed, as returned by parent tools)")],
+    numeroExpediente: Annotated[str, Field(description="Case number, used for the local filename")],
+    fechaOperacion: Annotated[str, Field(description="Operation date, used for the local filename")],
 ) -> str:
-    content, content_type, _ = api.download("/sac/expedientes/download-adjunto", {
+    import base64
+
+    envelope = api.post("/sac/expedientes/download-adjunto", {
         "idAdjunto": idAdjunto,
         "idOperacion": idOperacion,
-        "nombreArchivo": nombreArchivo,
     })
+    content = base64.b64decode(envelope["contentBase64"])
+    file_name = envelope.get("fileName", "adjunto")
 
-    # Build safe filename
-    nombre_path = Path(nombreArchivo)
+    nombre_path = Path(file_name)
     extension = nombre_path.suffix.lower()
     stem = nombre_path.stem
     safe_name = f"{_sanitize(numeroExpediente)}_{_sanitize(fechaOperacion)}_{_sanitize(stem)}{extension}".lower()

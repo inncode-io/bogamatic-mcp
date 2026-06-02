@@ -22,16 +22,3 @@ def post(path: str, data: dict | None = None, timeout: int = 30) -> dict:
     resp = requests.post(f"{API_BASE_URL}{path}", json=body, timeout=timeout)
     resp.raise_for_status()
     return resp.json()
-
-
-def download(path: str, data: dict | None = None, timeout: int = 60) -> tuple[bytes, str, str]:
-    """POST and return (content_bytes, content_type, filename)."""
-    body = {**_creds(), **(data or {})}
-    resp = requests.post(f"{API_BASE_URL}{path}", json=body, timeout=timeout)
-    resp.raise_for_status()
-    content_type = resp.headers.get("content-type", "application/octet-stream")
-    disposition = resp.headers.get("content-disposition", "")
-    filename = "adjunto"
-    if 'filename="' in disposition:
-        filename = disposition.split('filename="')[1].rstrip('"')
-    return resp.content, content_type, filename
