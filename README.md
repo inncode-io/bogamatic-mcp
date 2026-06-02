@@ -30,6 +30,7 @@ Restart Claude Desktop.
 - `get_novedades_cedulas` — list cedula notifications (NEW/SEEN)
 - `get_detalle_cedula` — full cedula details
 - `get_resumen_cedula` — cedula details + deadline calculation
+- `get_expediente` — open a single case by `numeroExpediente` or `idExpediente`
 - `get_expedientes` — search cases
 - `get_novedades_expedientes` — recent case activity
 - `get_operaciones_expediente` — case operations/movements
