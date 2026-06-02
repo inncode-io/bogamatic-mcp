@@ -79,6 +79,28 @@ def get_resumen_cedula(
 
 
 @mcp.tool(
+    name="get_expediente",
+    description=(
+        "Look up a single expediente (case) by its numeroExpediente OR idExpediente. "
+        "Pass exactly one. Use this when the lawyer references a specific case at the "
+        "start of a chat. Returns the full record: idExpediente, numeroExpediente, "
+        "caratula, dependencia, fechaInicio, tipoEstado, tipoJuicio, tipoUbicacion, "
+        "magistradoInterviniente, puedeNotificar, grupo, codependencias, observaciones, "
+        "and any other expediente flags. Use the returned idExpediente to drive "
+        "get_operaciones_expediente, get_adjuntos_expediente, etc."
+    ),
+)
+def get_expediente(
+    numeroExpediente: Annotated[Optional[str], Field(description="Case number (e.g. '10013066')")] = None,
+    idExpediente: Annotated[Optional[str], Field(description="Internal expediente ID")] = None,
+) -> dict:
+    return api.post("/sac/expedientes/get", {
+        "numeroExpediente": numeroExpediente,
+        "idExpediente": idExpediente,
+    })
+
+
+@mcp.tool(
     name="get_expedientes",
     description=(
         "Search legal expedientes (cases/files) belonging to the authenticated lawyer. "
