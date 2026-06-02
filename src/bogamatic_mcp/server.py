@@ -123,8 +123,9 @@ def get_novedades_expedientes(
     name="get_operaciones_expediente",
     description=(
         "Get all operations (movements) for a specific expediente. Each operation returns: "
-        "fecha (dd/MM/yyyy), tipoOperacion, idOperacion, esEscrito (needed by get_texto_operacion_expediente), "
-        "adjunto (boolean), firmada, presentadoPor, ubicacion, estado, and a flattened extras dict."
+        "fecha (dd/MM/yyyy), tipoOperacion, idOperacion (prefixed E:/O: — pass through as-is "
+        "to other tools), adjunto (boolean), firmada, presentadoPor, ubicacion, estado, "
+        "and a flattened extras dict."
     ),
 )
 def get_operaciones_expediente(
