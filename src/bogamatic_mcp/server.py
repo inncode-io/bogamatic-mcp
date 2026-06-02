@@ -155,19 +155,15 @@ def get_adjuntos_expediente(
 @mcp.tool(
     name="get_texto_operacion_expediente",
     description=(
-        "Get the text content of a specific operation within an expediente, "
-        "returned as Markdown. Use esEscrito (from get_operaciones_expediente) "
-        "to select the correct endpoint."
+        "Get the text content of an operation within an expediente as Markdown. "
+        "Pass the idOperacion (with its E:/O: prefix) exactly as returned by "
+        "get_operaciones_expediente or get_adjuntos_expediente."
     ),
 )
 def get_texto_operacion_expediente(
-    idOperacion: Annotated[str, Field(description="The operation ID (from get_operaciones_expediente)")],
-    esEscrito: Annotated[bool, Field(description="Whether the operation is an escrito")],
+    idOperacion: Annotated[str, Field(description="Operation ID, prefixed (E:/O:) by the parent tool")],
 ) -> str:
-    result = api.post("/sac/expedientes/texto-operacion", {
-        "idOperacion": idOperacion,
-        "esEscrito": esEscrito,
-    })
+    result = api.post("/sac/expedientes/texto-operacion", {"idOperacion": idOperacion})
     return result.get("texto", "")
 
 
