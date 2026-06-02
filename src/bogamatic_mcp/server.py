@@ -235,25 +235,16 @@ def calcular_plazo(
 @mcp.tool(
     name="send_whatsapp_notification",
     description=(
-        "Send a WhatsApp notification about a new cedula. The phone number is resolved "
-        "automatically from the authenticated user's account. Most parameters come from "
-        "get_novedades_cedulas, while destinatario comes from get_detalle_cedula."
+        "Send a WhatsApp notification about a cedula. The recipient phone number is "
+        "resolved automatically from the authenticated user's account. The cedula details "
+        "(destinatario, fecha, tipoOperacion, numeroExpediente, caratula) are loaded "
+        "server-side from idCedula — the same ID used by get_resumen_cedula."
     ),
 )
 def send_whatsapp_notification(
-    destinatario: Annotated[str, Field(description="Recipient name")],
-    fecha: Annotated[str, Field(description="Notification date")],
-    tipoOperacion: Annotated[str, Field(description="Operation type")],
-    expediente: Annotated[str, Field(description="Case number")],
-    caratula: Annotated[str, Field(description="Case title")],
+    idCedula: Annotated[str, Field(description="Cedula ID (field 'idCedulaDestinatario' from get_novedades_cedulas)")],
 ) -> str:
-    result = api.post("/sac/whatsapp/notify", {
-        "destinatario": destinatario,
-        "fecha": fecha,
-        "tipoOperacion": tipoOperacion,
-        "expediente": expediente,
-        "caratula": caratula,
-    })
+    result = api.post("/sac/whatsapp/notify", {"idCedula": idCedula})
     return result.get("message", "Notification sent.")
 
 
