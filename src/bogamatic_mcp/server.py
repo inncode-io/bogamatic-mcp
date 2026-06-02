@@ -140,20 +140,16 @@ def get_operaciones_expediente(
 @mcp.tool(
     name="get_adjuntos_expediente",
     description=(
-        "Get all attachments for an expediente. Each item returns: idFichero, idOperacion, "
-        "nombre (file name), fecha (normalized to dd/MM/yyyy), tipoOperacion, esEscrito, "
-        "clasificacion, observaciones, and numeroExpediente (echoed back for convenience). "
-        "Use idFichero, idOperacion, nombre, and numeroExpediente as inputs for download_adjunto."
+        "Get all attachments for an expediente. Each item returns: idFichero, idOperacion "
+        "(prefixed E:/O: — pass through as-is to other tools), nombre (file name), "
+        "fecha (dd/MM/yyyy), tipoOperacion, clasificacion, observaciones. "
+        "Use idFichero, idOperacion and nombre as inputs for download_adjunto."
     ),
 )
 def get_adjuntos_expediente(
     idExpediente: Annotated[str, Field(description="Expediente ID")],
-    numeroExpediente: Annotated[str, Field(description="Case number — echoed back in each item for use with download_adjunto")] = "",
 ) -> list[dict]:
-    return api.post("/sac/expedientes/adjuntos", {
-        "idExpediente": idExpediente,
-        "numeroExpediente": numeroExpediente,
-    })
+    return api.post("/sac/expedientes/adjuntos", {"idExpediente": idExpediente})
 
 
 @mcp.tool(
