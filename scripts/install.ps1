@@ -1,7 +1,8 @@
 # Bogamatic SAC installer for Windows
-# Usage: powershell -ExecutionPolicy Bypass -File install.ps1 <SAC_USERNAME> <SAC_PASSWORD>
+# Usage: powershell -ExecutionPolicy Bypass -File install.ps1 <SAC_MATRICULA> <SAC_USERNAME> <SAC_PASSWORD>
 
 param(
+    [Parameter(Mandatory = $true)][string]$SacMatricula,
     [Parameter(Mandatory = $true)][string]$SacUsername,
     [Parameter(Mandatory = $true)][string]$SacPassword
 )
@@ -76,6 +77,7 @@ $newServer = @{
     command = "uvx"
     args = @("--python", "3.13", "bogamatic-sac-mcp")
     env = @{
+        SAC_MATRICULA = $SacMatricula
         SAC_USERNAME = $SacUsername
         SAC_PASSWORD = $SacPassword
     }
@@ -104,6 +106,10 @@ if ($existingJson -and $existingJson.mcpServers) {
 }
 
 $jsonOut = $existingJson | ConvertTo-Json -Depth 10
+if (Test-Path $ConfigFile) {
+    Copy-Item -Path $ConfigFile -Destination ($ConfigFile + ".bak") -Force
+    Write-Host "  Backup creado: $($ConfigFile).bak" -ForegroundColor Gray
+}
 [System.IO.File]::WriteAllText($ConfigFile, $jsonOut, [System.Text.UTF8Encoding]::new($false))
 
 Write-Host "  OK: Config escrito en $ConfigFile" -ForegroundColor Green
