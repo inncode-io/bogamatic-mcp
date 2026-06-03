@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # Bogamatic SAC installer for macOS
-# Usage: bash install.sh <SAC_USERNAME> <SAC_PASSWORD>
+# Usage: bash install.sh <SAC_MATRICULA> <SAC_USERNAME> <SAC_PASSWORD>
 set -euo pipefail
 
-SAC_USERNAME="${1:-}"
-SAC_PASSWORD="${2:-}"
+SAC_MATRICULA="${1:-}"
+SAC_USERNAME="${2:-}"
+SAC_PASSWORD="${3:-}"
 
-if [ -z "$SAC_USERNAME" ] || [ -z "$SAC_PASSWORD" ]; then
+if [ -z "$SAC_MATRICULA" ] || [ -z "$SAC_USERNAME" ] || [ -z "$SAC_PASSWORD" ]; then
     echo ""
-    echo "Uso: bash install.sh <MATRICULA> <PASSWORD>"
-    echo "  Ejemplo: bash install.sh 1-36413 MiClave123"
+    echo "Uso: bash install.sh <MATRICULA> <USERNAME> <PASSWORD>"
+    echo "  - MATRICULA: tu matrícula, formato 1-XXXXX (ej: 1-36413)"
+    echo "  - USERNAME:  tu usuario de login al SAC (puede ser tu CUIT o tu matrícula)"
+    echo "  - PASSWORD:  tu contraseña del SAC"
     echo ""
     exit 1
 fi
@@ -44,10 +47,14 @@ fi
 CONFIG_FILE="$CONFIG_DIR/claude_desktop_config.json"
 echo "  Config: $CONFIG_FILE"
 
-# Step 3: Write config
+# Step 3: Backup existing config (one-level) and write new
+if [ -f "$CONFIG_FILE" ]; then
+    cp "$CONFIG_FILE" "${CONFIG_FILE}.bak"
+    echo "  Backup creado: ${CONFIG_FILE}.bak"
+fi
+
 echo "[3/3] Configurando Claude Desktop..."
 
-# Build the new server entry
 NEW_CONFIG=$(cat <<EOF
 {
   "mcpServers": {
@@ -55,6 +62,7 @@ NEW_CONFIG=$(cat <<EOF
       "command": "uvx",
       "args": ["bogamatic-sac-mcp"],
       "env": {
+        "SAC_MATRICULA": "$SAC_MATRICULA",
         "SAC_USERNAME": "$SAC_USERNAME",
         "SAC_PASSWORD": "$SAC_PASSWORD"
       }
@@ -64,7 +72,6 @@ NEW_CONFIG=$(cat <<EOF
 EOF
 )
 
-# If config exists and has other servers, try to preserve them
 if [ -f "$CONFIG_FILE" ] && command -v python3 &>/dev/null; then
     python3 -c "
 import json, sys
@@ -73,13 +80,14 @@ new_server = {
     'command': 'uvx',
     'args': ['bogamatic-sac-mcp'],
     'env': {
-        'SAC_USERNAME': sys.argv[1],
-        'SAC_PASSWORD': sys.argv[2],
+        'SAC_MATRICULA': sys.argv[1],
+        'SAC_USERNAME': sys.argv[2],
+        'SAC_PASSWORD': sys.argv[3],
     }
 }
 
 try:
-    with open(sys.argv[3]) as f:
+    with open(sys.argv[4]) as f:
         config = json.load(f)
 except Exception:
     config = {}
@@ -87,11 +95,11 @@ except Exception:
 config.setdefault('mcpServers', {})
 config['mcpServers']['bogamatic-sac'] = new_server
 
-with open(sys.argv[3], 'w') as f:
+with open(sys.argv[4], 'w') as f:
     json.dump(config, f, indent=2)
 
 print('  OK: Config actualizado (servidores existentes preservados)')
-" "$SAC_USERNAME" "$SAC_PASSWORD" "$CONFIG_FILE" 2>/dev/null || echo "$NEW_CONFIG" > "$CONFIG_FILE"
+" "$SAC_MATRICULA" "$SAC_USERNAME" "$SAC_PASSWORD" "$CONFIG_FILE" 2>/dev/null || echo "$NEW_CONFIG" > "$CONFIG_FILE"
 else
     echo "$NEW_CONFIG" > "$CONFIG_FILE"
     echo "  OK: Config escrito"
