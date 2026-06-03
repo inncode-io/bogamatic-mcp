@@ -81,13 +81,7 @@ def get_resumen_cedula(
 @mcp.tool(
     name="get_expediente",
     description=(
-        "Look up a single expediente (case) by its numeroExpediente OR idExpediente. "
-        "Pass exactly one. Use this when the lawyer references a specific case at the "
-        "start of a chat. Returns the full record: idExpediente, numeroExpediente, "
-        "caratula, dependencia, fechaInicio, tipoEstado, tipoJuicio, tipoUbicacion, "
-        "magistradoInterviniente, puedeNotificar, grupo, codependencias, observaciones, "
-        "and any other expediente flags. Use the returned idExpediente to drive "
-        "get_operaciones_expediente, get_adjuntos_expediente, etc."
+        "Look up a single expediente (case) by its numeroExpediente OR idExpediente. Use this at the start of any chat about a case — it returns the full expediente record plus a `partes` block grouping actores, demandados, and abogados (with `abogadosActor` / `abogadosDemandado`). The `ladoUsuario` field tells you which side of the litigation the authenticated lawyer is on (\"actor\", \"demandado\", or null if no match). The lawyer matching the user's matrícula has `esUsuario: true`. If the partes fetch fails, `partes` is null and `partesError` carries a short reason. Use the returned `idExpediente` to drive subsequent tools (get_operaciones_expediente, get_adjuntos_expediente)."
     ),
 )
 def get_expediente(
