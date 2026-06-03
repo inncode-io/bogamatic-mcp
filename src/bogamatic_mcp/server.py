@@ -79,6 +79,28 @@ def get_resumen_cedula(
 
 
 @mcp.tool(
+    name="get_expediente",
+    description=(
+        "Look up a single expediente (case) by its numeroExpediente OR idExpediente. "
+        "Pass exactly one. Use this when the lawyer references a specific case at the "
+        "start of a chat. Returns the full record: idExpediente, numeroExpediente, "
+        "caratula, dependencia, fechaInicio, tipoEstado, tipoJuicio, tipoUbicacion, "
+        "magistradoInterviniente, puedeNotificar, grupo, codependencias, observaciones, "
+        "and any other expediente flags. Use the returned idExpediente to drive "
+        "get_operaciones_expediente, get_adjuntos_expediente, etc."
+    ),
+)
+def get_expediente(
+    numeroExpediente: Annotated[Optional[str], Field(description="Case number (e.g. '10013066')")] = None,
+    idExpediente: Annotated[Optional[str], Field(description="Internal expediente ID")] = None,
+) -> dict:
+    return api.post("/sac/expedientes/get", {
+        "numeroExpediente": numeroExpediente,
+        "idExpediente": idExpediente,
+    })
+
+
+@mcp.tool(
     name="get_expedientes",
     description=(
         "Search legal expedientes (cases/files) belonging to the authenticated lawyer. "
@@ -123,8 +145,9 @@ def get_novedades_expedientes(
     name="get_operaciones_expediente",
     description=(
         "Get all operations (movements) for a specific expediente. Each operation returns: "
-        "fecha (dd/MM/yyyy), tipoOperacion, idOperacion, esEscrito (needed by get_texto_operacion_expediente), "
-        "adjunto (boolean), firmada, presentadoPor, ubicacion, estado, and a flattened extras dict."
+        "fecha (dd/MM/yyyy), tipoOperacion, idOperacion (prefixed E:/O: — pass through as-is "
+        "to other tools), adjunto (boolean), firmada, presentadoPor, ubicacion, estado, "
+        "and a flattened extras dict."
     ),
 )
 def get_operaciones_expediente(
@@ -140,64 +163,57 @@ def get_operaciones_expediente(
 @mcp.tool(
     name="get_adjuntos_expediente",
     description=(
-        "Get all attachments for an expediente. Each item returns: idFichero, idOperacion, "
-        "nombre (file name), fecha (normalized to dd/MM/yyyy), tipoOperacion, esEscrito, "
-        "clasificacion, observaciones, and numeroExpediente (echoed back for convenience). "
-        "Use idFichero, idOperacion, nombre, and numeroExpediente as inputs for download_adjunto."
+        "Get all attachments for an expediente. Each item returns: idFichero, idOperacion "
+        "(prefixed E:/O: — pass through as-is to other tools), nombre (file name), "
+        "fecha (dd/MM/yyyy), tipoOperacion, clasificacion, observaciones. "
+        "Use idFichero, idOperacion and nombre as inputs for download_adjunto."
     ),
 )
 def get_adjuntos_expediente(
     idExpediente: Annotated[str, Field(description="Expediente ID")],
-    numeroExpediente: Annotated[str, Field(description="Case number — echoed back in each item for use with download_adjunto")] = "",
 ) -> list[dict]:
-    return api.post("/sac/expedientes/adjuntos", {
-        "idExpediente": idExpediente,
-        "numeroExpediente": numeroExpediente,
-    })
+    return api.post("/sac/expedientes/adjuntos", {"idExpediente": idExpediente})
 
 
 @mcp.tool(
     name="get_texto_operacion_expediente",
     description=(
-        "Get the text content of a specific operation within an expediente, "
-        "returned as Markdown. Use esEscrito (from get_operaciones_expediente) "
-        "to select the correct endpoint."
+        "Get the text content of an operation within an expediente as Markdown. "
+        "Pass the idOperacion (with its E:/O: prefix) exactly as returned by "
+        "get_operaciones_expediente or get_adjuntos_expediente."
     ),
 )
 def get_texto_operacion_expediente(
-    idOperacion: Annotated[str, Field(description="The operation ID (from get_operaciones_expediente)")],
-    esEscrito: Annotated[bool, Field(description="Whether the operation is an escrito")],
+    idOperacion: Annotated[str, Field(description="Operation ID, prefixed (E:/O:) by the parent tool")],
 ) -> str:
-    result = api.post("/sac/expedientes/texto-operacion", {
-        "idOperacion": idOperacion,
-        "esEscrito": esEscrito,
-    })
+    result = api.post("/sac/expedientes/texto-operacion", {"idOperacion": idOperacion})
     return result.get("texto", "")
 
 
 @mcp.tool(
     name="download_adjunto",
     description=(
-        "Download an attachment to the local project folder. "
-        "Works for both cedulas and expediente operations. "
-        "The file is saved as numeroExpediente_fechaOperacion_nombreArchivo."
+        "Download an attachment to the local project folder. Works for both cedulas "
+        "(get_detalle_cedula adjuntos[]) and expediente operations (get_adjuntos_expediente). "
+        "The file is saved as {numeroExpediente}_{fechaOperacion}_{fileName}."
     ),
 )
 def download_adjunto(
     idAdjunto: Annotated[str, Field(description="Attachment ID (field 'idFichero')")],
-    idOperacion: Annotated[str, Field(description="Operation ID (field 'idOperacion')")],
-    numeroExpediente: Annotated[str, Field(description="Case number")],
-    fechaOperacion: Annotated[str, Field(description="Operation date")],
-    nombreArchivo: Annotated[str, Field(description="Original file name")],
+    idOperacion: Annotated[str, Field(description="Operation ID (prefixed, as returned by parent tools)")],
+    numeroExpediente: Annotated[str, Field(description="Case number, used for the local filename")],
+    fechaOperacion: Annotated[str, Field(description="Operation date, used for the local filename")],
 ) -> str:
-    content, content_type, _ = api.download("/sac/expedientes/download-adjunto", {
+    import base64
+
+    envelope = api.post("/sac/expedientes/download-adjunto", {
         "idAdjunto": idAdjunto,
         "idOperacion": idOperacion,
-        "nombreArchivo": nombreArchivo,
     })
+    content = base64.b64decode(envelope["contentBase64"])
+    file_name = envelope.get("fileName", "adjunto")
 
-    # Build safe filename
-    nombre_path = Path(nombreArchivo)
+    nombre_path = Path(file_name)
     extension = nombre_path.suffix.lower()
     stem = nombre_path.stem
     safe_name = f"{_sanitize(numeroExpediente)}_{_sanitize(fechaOperacion)}_{_sanitize(stem)}{extension}".lower()
@@ -234,25 +250,16 @@ def calcular_plazo(
 @mcp.tool(
     name="send_whatsapp_notification",
     description=(
-        "Send a WhatsApp notification about a new cedula. The phone number is resolved "
-        "automatically from the authenticated user's account. Most parameters come from "
-        "get_novedades_cedulas, while destinatario comes from get_detalle_cedula."
+        "Send a WhatsApp notification about a cedula. The recipient phone number is "
+        "resolved automatically from the authenticated user's account. The cedula details "
+        "(destinatario, fecha, tipoOperacion, numeroExpediente, caratula) are loaded "
+        "server-side from idCedula — the same ID used by get_resumen_cedula."
     ),
 )
 def send_whatsapp_notification(
-    destinatario: Annotated[str, Field(description="Recipient name")],
-    fecha: Annotated[str, Field(description="Notification date")],
-    tipoOperacion: Annotated[str, Field(description="Operation type")],
-    expediente: Annotated[str, Field(description="Case number")],
-    caratula: Annotated[str, Field(description="Case title")],
+    idCedula: Annotated[str, Field(description="Cedula ID (field 'idCedulaDestinatario' from get_novedades_cedulas)")],
 ) -> str:
-    result = api.post("/sac/whatsapp/notify", {
-        "destinatario": destinatario,
-        "fecha": fecha,
-        "tipoOperacion": tipoOperacion,
-        "expediente": expediente,
-        "caratula": caratula,
-    })
+    result = api.post("/sac/whatsapp/notify", {"idCedula": idCedula})
     return result.get("message", "Notification sent.")
 
 
