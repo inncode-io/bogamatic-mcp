@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 from pathlib import Path
 from typing import Annotated, Literal, Optional
+from urllib.parse import unquote
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import Context, FastMCP
 from pydantic import Field
 
 from bogamatic_mcp import api
+
+logger = logging.getLogger("bogamatic_mcp")
 
 mcp = FastMCP("bogamatic-sac")
 
@@ -184,19 +188,61 @@ def get_texto_operacion_expediente(
     return result.get("texto", "")
 
 
+async def _resolve_download_dir(ctx: Context) -> tuple[Path, str]:
+    """Pick the destination directory for downloaded attachments.
+
+    Cascade:
+      1. First file:// root advertised by the MCP client (Cowork, Claude Code, etc.).
+      2. SAC_DOWNLOAD_DIR env var, expanded.
+      3. ~/Downloads/bogamatic-sac/ (cross-platform default).
+
+    Returns (path, source_label) where source_label is one of:
+    "mcp_root" | "env" | "default". The directory is created if missing.
+    """
+    # Level 1: MCP roots (Cowork / Claude Code project dir)
+    try:
+        result = await ctx.session.list_roots()
+        for root in (result.roots or []):
+            uri = getattr(root, "uri", None)
+            if uri is None:
+                continue
+            # root.uri is a pydantic FileUrl — .path gives the decoded path component
+            local_path = Path(unquote(uri.path))
+            local_path.mkdir(parents=True, exist_ok=True)
+            return local_path, "mcp_root"
+    except Exception as exc:  # noqa: BLE001 — client may not implement roots; fall through
+        logger.debug("MCP roots/list unavailable: %s", exc)
+
+    # Level 2: explicit env override
+    env_dir = os.getenv("SAC_DOWNLOAD_DIR", "").strip()
+    if env_dir:
+        path = Path(env_dir).expanduser()
+        path.mkdir(parents=True, exist_ok=True)
+        return path, "env"
+
+    # Level 3: ~/Downloads/bogamatic-sac/
+    path = Path.home() / "Downloads" / "bogamatic-sac"
+    path.mkdir(parents=True, exist_ok=True)
+    return path, "default"
+
+
 @mcp.tool(
     name="download_adjunto",
     description=(
-        "Download an attachment to the local project folder. Works for both cedulas "
+        "Download an attachment locally. Works for both cedulas "
         "(get_detalle_cedula adjuntos[]) and expediente operations (get_adjuntos_expediente). "
-        "The file is saved as {numeroExpediente}_{fechaOperacion}_{fileName}."
+        "The destination is chosen by: (1) the first file:// root from the MCP client "
+        "(e.g. Cowork project dir or Claude Code project dir), (2) the SAC_DOWNLOAD_DIR "
+        "env var, or (3) ~/Downloads/bogamatic-sac/. "
+        "The file is named {numeroExpediente}_{fechaOperacion}_{fileName}."
     ),
 )
-def download_adjunto(
+async def download_adjunto(
     idAdjunto: Annotated[str, Field(description="Attachment ID (field 'idFichero')")],
     idOperacion: Annotated[str, Field(description="Operation ID (prefixed, as returned by parent tools)")],
     numeroExpediente: Annotated[str, Field(description="Case number, used for the local filename")],
     fechaOperacion: Annotated[str, Field(description="Operation date, used for the local filename")],
+    ctx: Context,
 ) -> str:
     import base64
 
@@ -212,11 +258,11 @@ def download_adjunto(
     stem = nombre_path.stem
     safe_name = f"{_sanitize(numeroExpediente)}_{_sanitize(fechaOperacion)}_{_sanitize(stem)}{extension}".lower()
 
-    download_dir = Path(os.getenv("CLAUDE_PROJECT_DIR", "."))
-    download_dir.mkdir(parents=True, exist_ok=True)
+    download_dir, source = await _resolve_download_dir(ctx)
     dest = download_dir / safe_name
-
     dest.write_bytes(content)
+
+    logger.info("download dir: %s (source: %s)", download_dir, source)
     return f"Downloaded to {dest} ({len(content)} bytes)"
 
 

@@ -29,6 +29,7 @@ Add to your `claude_desktop_config.json`:
 - `SAC_MATRICULA` — tu matrícula (formato `1-XXXXX`). Es la que identifica al abogado en el SAC y en la base de Bogamatic.
 - `SAC_USERNAME` — tu usuario para ingresar al SAC. Puede ser tu matrícula, tu CUIT o un alias — depende de cómo te registraste.
 - `SAC_PASSWORD` — tu contraseña del SAC.
+- `SAC_DOWNLOAD_DIR` *(opcional)* — directorio donde se guardan los adjuntos descargados por `download_adjunto`. Si no se setea, se usa el primer `root` que exponga el cliente MCP (Cowork, Claude Code), o `~/Downloads/bogamatic-sac/` como fallback.
 
 Restart Claude Desktop.
 
@@ -43,6 +44,6 @@ Restart Claude Desktop.
 - `get_operaciones_expediente` — case operations/movements
 - `get_adjuntos_expediente` — case attachments
 - `get_texto_operacion_expediente` — operation text (Markdown)
-- `download_adjunto` — download attachments locally
+- `download_adjunto` — download an attachment. Destination cascade: MCP client root → `SAC_DOWNLOAD_DIR` env var → `~/Downloads/bogamatic-sac/`.
 - `calcular_plazo` — calculate procedural deadlines
 - `send_whatsapp_notification` — send WhatsApp alerts
