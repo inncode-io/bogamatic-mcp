@@ -60,7 +60,7 @@ NEW_CONFIG=$(cat <<EOF
   "mcpServers": {
     "bogamatic-sac": {
       "command": "uvx",
-      "args": ["bogamatic-sac-mcp"],
+      "args": ["--refresh", "bogamatic-sac-mcp"],
       "env": {
         "SAC_MATRICULA": "$SAC_MATRICULA",
         "SAC_USERNAME": "$SAC_USERNAME",
@@ -78,7 +78,7 @@ import json, sys
 
 new_server = {
     'command': 'uvx',
-    'args': ['bogamatic-sac-mcp'],
+    'args': ['--refresh', 'bogamatic-sac-mcp'],
     'env': {
         'SAC_MATRICULA': sys.argv[1],
         'SAC_USERNAME': sys.argv[2],

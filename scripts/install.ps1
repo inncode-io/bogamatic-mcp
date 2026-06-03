@@ -75,7 +75,7 @@ if (-not (Test-Path $ConfigDir)) {
 
 $newServer = @{
     command = "uvx"
-    args = @("--python", "3.13", "bogamatic-sac-mcp")
+    args = @("--refresh", "--python", "3.13", "bogamatic-sac-mcp")
     env = @{
         SAC_MATRICULA = $SacMatricula
         SAC_USERNAME = $SacUsername

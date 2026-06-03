@@ -13,7 +13,7 @@ Add to your `claude_desktop_config.json`:
   "mcpServers": {
     "bogamatic-sac": {
       "command": "uvx",
-      "args": ["bogamatic-sac-mcp"],
+      "args": ["--refresh", "bogamatic-sac-mcp"],
       "env": {
         "SAC_MATRICULA": "1-XXXXX",
         "SAC_USERNAME": "tu usuario de login al SAC",
@@ -30,6 +30,24 @@ Add to your `claude_desktop_config.json`:
 - `SAC_USERNAME` — tu usuario para ingresar al SAC. Puede ser tu matrícula, tu CUIT o un alias — depende de cómo te registraste.
 - `SAC_PASSWORD` — tu contraseña del SAC.
 - `SAC_DOWNLOAD_DIR` *(opcional)* — directorio donde se guardan los adjuntos descargados por `download_adjunto`. Si no se setea, se usa el primer `root` que exponga el cliente MCP (Cowork, Claude Code), o `~/Downloads/bogamatic-sac/` como fallback.
+
+### Actualizaciones automáticas
+
+El flag `--refresh` en `args` hace que `uvx` re-resuelva contra PyPI en cada arranque de Claude Desktop. Así siempre tenés la última versión sin tocar el config. Trade-off: ~1-2 segundos extra al abrir Claude Desktop.
+
+Si preferís pinear una versión específica (más rápido, sin auto-update), reemplazá:
+
+```json
+"args": ["--refresh", "bogamatic-sac-mcp"]
+```
+
+por:
+
+```json
+"args": ["bogamatic-sac-mcp==<version>"]
+```
+
+(por ejemplo `"bogamatic-sac-mcp==0.4.1"`). Después tenés que actualizar manualmente cada release.
 
 Restart Claude Desktop.
 
