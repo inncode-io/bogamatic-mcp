@@ -15,13 +15,20 @@ Add to your `claude_desktop_config.json`:
       "command": "uvx",
       "args": ["bogamatic-sac-mcp"],
       "env": {
-        "SAC_USERNAME": "your-matricula",
-        "SAC_PASSWORD": "your-password"
+        "SAC_MATRICULA": "1-XXXXX",
+        "SAC_USERNAME": "tu usuario de login al SAC",
+        "SAC_PASSWORD": "tu contraseña del SAC"
       }
     }
   }
 }
 ```
+
+### Variables de entorno
+
+- `SAC_MATRICULA` — tu matrícula (formato `1-XXXXX`). Es la que identifica al abogado en el SAC y en la base de Bogamatic.
+- `SAC_USERNAME` — tu usuario para ingresar al SAC. Puede ser tu matrícula, tu CUIT o un alias — depende de cómo te registraste.
+- `SAC_PASSWORD` — tu contraseña del SAC.
 
 Restart Claude Desktop.
 
@@ -30,7 +37,7 @@ Restart Claude Desktop.
 - `get_novedades_cedulas` — list cedula notifications (NEW/SEEN)
 - `get_detalle_cedula` — full cedula details
 - `get_resumen_cedula` — cedula details + deadline calculation
-- `get_expediente` — open a single case by `numeroExpediente` or `idExpediente`
+- `get_expediente` — entry point for a chat: expediente metadata + `partes` block (actores, demandados, abogados grouped by side, with `esUsuario` and `ladoUsuario`).
 - `get_expedientes` — search cases
 - `get_novedades_expedientes` — recent case activity
 - `get_operaciones_expediente` — case operations/movements
